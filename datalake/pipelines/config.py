@@ -25,10 +25,19 @@ SOURCE_CSVS = {
 # Source JSON directory
 SOURCE_JSON_DIR = SOURCE_DIR / "data"
 
-# ── API-Football (RapidAPI) ──────────────────────────────────────────────────
+# ── API-Football ──────────────────────────────────────────────────────────────
+# Acesso direto (api-football.com / dashboard.api-football.com) — preferido:
+# não passa pela RapidAPI, não é bloqueado por Cloudflare, e o plano Free
+# (100 req/dia) é equivalente ao que já estava configurado.
+API_SPORTS_KEY      = os.getenv("API_SPORTS_KEY", "")
+API_SPORTS_BASE_URL = "https://v3.football.api-sports.io"
+
+# Acesso via RapidAPI — mantido como alternativa caso a assinatura lá esteja
+# ativa (e para não quebrar quem já usa esse fluxo).
 API_FOOTBALL_KEY      = os.getenv("API_FOOTBALL_KEY", "")
 API_FOOTBALL_HOST     = "api-football-v1.p.rapidapi.com"
 API_FOOTBALL_BASE_URL = "https://api-football-v1.p.rapidapi.com/v3"
+
 BRASILEIRAO_LEAGUE_ID = 71          # Brasileirão Série A
 
 # ── Season ranges ────────────────────────────────────────────────────────────

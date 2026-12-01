@@ -14,18 +14,26 @@ from datetime import date
 
 truststore.inject_into_ssl()   # usa certificados nativos do Windows
 from config import (
+    API_SPORTS_KEY, API_SPORTS_BASE_URL,
     API_FOOTBALL_KEY, API_FOOTBALL_HOST, API_FOOTBALL_BASE_URL,
     BRASILEIRAO_LEAGUE_ID, API_CACHE_DIR,
 )
 
 log = logging.getLogger(__name__)
 
-_HEADERS = {
-    "x-rapidapi-key":  API_FOOTBALL_KEY,
-    "x-rapidapi-host": API_FOOTBALL_HOST,
-}
+# Prefere o acesso direto (api-football.com) — não passa pela RapidAPI e não
+# é bloqueado por Cloudflare. Cai para RapidAPI só se só essa chave existir.
+if API_SPORTS_KEY:
+    _BASE_URL = API_SPORTS_BASE_URL
+    _HEADERS  = {"x-apisports-key": API_SPORTS_KEY}
+else:
+    _BASE_URL = API_FOOTBALL_BASE_URL
+    _HEADERS  = {
+        "x-rapidapi-key":  API_FOOTBALL_KEY,
+        "x-rapidapi-host": API_FOOTBALL_HOST,
+    }
 
-# Seconds between requests — free tier is 10 req/min
+# Seconds between requests — free tier é 100 req/dia em ambos os acessos
 _REQUEST_INTERVAL = 6.5
 
 
@@ -37,10 +45,11 @@ def _cache_path(endpoint: str, **params) -> Path:
 
 def _get(endpoint: str, **params) -> dict:
     """GET with file cache. Returns parsed JSON response dict."""
-    if not API_FOOTBALL_KEY:
+    if not API_SPORTS_KEY and not API_FOOTBALL_KEY:
         raise RuntimeError(
-            "API_FOOTBALL_KEY não definida. Adicione ao arquivo .env:\n"
-            "  API_FOOTBALL_KEY=sua_chave_aqui"
+            "Nenhuma chave configurada. Adicione ao arquivo .env uma das duas:\n"
+            "  API_SPORTS_KEY=sua_chave_de_dashboard.api-football.com   (recomendado)\n"
+            "  API_FOOTBALL_KEY=sua_chave_rapidapi_aqui"
         )
 
     cache = _cache_path(endpoint, **params)
@@ -48,7 +57,7 @@ def _get(endpoint: str, **params) -> dict:
         log.debug("Cache hit: %s", cache.name)
         return json.loads(cache.read_text(encoding="utf-8"))
 
-    url = f"{API_FOOTBALL_BASE_URL}/{endpoint.lstrip('/')}"
+    url = f"{_BASE_URL}/{endpoint.lstrip('/')}"
     log.info("API GET %s  params=%s", endpoint, params)
     time.sleep(_REQUEST_INTERVAL)
 
